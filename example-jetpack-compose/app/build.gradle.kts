@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.jetbrains.kotlin.android)
+    alias(libs.plugins.kotlin.compose)
 }
 
 android {
@@ -34,7 +35,6 @@ android {
     }
     kotlinOptions { jvmTarget = "1.8" }
     buildFeatures { compose = true }
-    composeOptions { kotlinCompilerExtensionVersion = "1.5.1" }
     packaging { resources { excludes += "/META-INF/{AL2.0,LGPL2.1}" } }
 }
 
@@ -59,6 +59,6 @@ dependencies {
     debugImplementation(libs.androidx.ui.test.manifest)
 
     //* TIP Add SDK dependency
-    implementation("com.github.verifyspeed:VerifySpeed_Android_SDK:1.0.36")
+    implementation("com.github.verifyspeed:VerifySpeed_Android_SDK:2.0.0-rc.1")
 
 }

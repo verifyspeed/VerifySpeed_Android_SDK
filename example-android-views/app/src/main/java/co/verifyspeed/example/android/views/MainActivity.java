@@ -3,7 +3,6 @@ package co.verifyspeed.example.android.views;
 import android.annotation.SuppressLint;
 import android.content.Intent;
 import android.os.Bundle;
-import android.util.Log;
 import android.view.View;
 import android.widget.Button;
 import android.widget.LinearLayout;
@@ -105,6 +104,7 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
+    @SuppressLint("SetTextI18n")
     private void checkInterruptedSession() {
         new Thread(() -> {
             //* TIP: Check for interrupted session
@@ -114,7 +114,7 @@ public class MainActivity extends AppCompatActivity {
                         // Then show the dialog
                         runOnUiThread(() -> {
                             // First get the phone number
-                            String phoneNumber = null;
+                            String phoneNumber;
                             try {
                                 phoneNumber = verifySpeedService.getPhoneNumber(token).get();
                             } catch (ExecutionException | InterruptedException e) {

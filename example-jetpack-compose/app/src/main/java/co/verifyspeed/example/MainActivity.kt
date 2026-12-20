@@ -109,11 +109,11 @@ fun MethodsList(mainViewModel: MainViewModel) {
             )
         } else {
             // This example only handles the message methods (WhatsApp / Telegram message)
-            methods.value.filter { it.displayName?.lowercase()?.contains("message") == true }.forEach { method ->
+            methods.value.filter { it.displayName.lowercase().contains("message") }.forEach { method ->
                 Button(
                         onClick = {
                             val isMessage =
-                                    method.displayName?.lowercase()?.contains("message") == true
+                                method.displayName.lowercase().contains("message")
 
                             when {
                                 isMessage -> {

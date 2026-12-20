@@ -1,6 +1,8 @@
 package co.verifyspeed.example.android.views.ui.message;
 
 import android.util.Log;
+
+import androidx.annotation.NonNull;
 import androidx.lifecycle.ViewModel;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
@@ -67,13 +69,13 @@ public class MessageViewModel extends ViewModel {
                         true, //  redirectToStore: Boolean
                         new VerifySpeedListener() { //  callBackListener: VerifySpeedListener
                             @Override
-                            public void onSuccess(String token) {
+                            public void onSuccess(@NonNull String token) {
                                 Log.d(TAG, "Verification successful with token: " + token);
                                 showPhoneNumberDialog(token);
                             }
 
                             @Override
-                            public void onFail(VerifySpeedError verifySpeedError) {
+                            public void onFail(@NonNull VerifySpeedError verifySpeedError) {
                                 String errorMessage;
                                 Log.e(TAG, "Verification failed with error type: " + verifySpeedError.getType());
                                 Log.e(TAG, "Error message: " + verifySpeedError.getMessage());
