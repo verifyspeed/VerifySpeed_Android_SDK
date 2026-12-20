@@ -2,5 +2,8 @@ jdk:
   - openjdk17
 
 install:
-  - FILE="VerifySpeedAndroidLibrary-prod-release.aar"
-  - mvn install:install-file -Dfile=$FILE -DgroupId=com.github.verifyspeed -DartifactId=VerifySpeedAndroidLibrary-prod-release -Dversion=1.0.36 -Dpackaging=aar -DgeneratePom=true
+  - FILE="VerifySpeedSdk-release.aar"
+  # JitPack needs the com.github.<user>:<repo>:<tag> coordinates, so rewrite them in a copy of the POM.
+  - |
+    perl -0pe 's#<groupId>com\.verifyspeed</groupId>#<groupId>com.github.verifyspeed</groupId>#; s#<artifactId>verifyspeed-android</artifactId>#<artifactId>VerifySpeed_Android_SDK</artifactId>#; s#<version>[^<]*</version>#<version>$ENV{VERSION}</version>#' VerifySpeedSdk-release.pom > jitpack-pom.xml
+  - mvn install:install-file -Dfile=$FILE -DpomFile=jitpack-pom.xml -Dpackaging=aar

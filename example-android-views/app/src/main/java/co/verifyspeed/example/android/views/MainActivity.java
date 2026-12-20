@@ -22,7 +22,6 @@ import co.verifyspeed.android.MethodModel;
 import co.verifyspeed.example.android.views.data.VerifySpeedService;
 import co.verifyspeed.example.android.views.ui.message.MessageActivity;
 import co.verifyspeed.example.android.views.ui.main.MainViewModel;
-import co.verifyspeed.example.android.views.ui.phone.PhoneNumberActivity;
 import co.verifyspeed.example.android.views.ui.common.VerificationDialog;
 
 public class MainActivity extends AppCompatActivity {
@@ -142,6 +141,8 @@ public class MainActivity extends AppCompatActivity {
         methodsContainer.removeAllViews();
         
         for (MethodModel method : methods) {
+            // This example only handles the message methods (WhatsApp / Telegram message)
+            if (!method.getDisplayName().toLowerCase().contains("message")) continue;
             Button button = new Button(this);
             button.setText("Sign in with " + method.getDisplayName());
             button.setLayoutParams(new LinearLayout.LayoutParams(
@@ -159,10 +160,7 @@ public class MainActivity extends AppCompatActivity {
         String displayName = method.getDisplayName().toLowerCase();
 
         Intent intent;
-        if (displayName.contains("otp")) {
-            intent = new Intent(this, PhoneNumberActivity.class);
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        } else if (displayName.contains("message")) {
+        if (displayName.contains("message")) {
             intent = new Intent(this, MessageActivity.class);
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         } else {

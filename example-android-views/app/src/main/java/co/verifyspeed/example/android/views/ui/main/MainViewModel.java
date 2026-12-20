@@ -10,7 +10,6 @@ import java.util.concurrent.Executors;
 
 public class MainViewModel extends AndroidViewModel {
     private final VerifySpeedService verifySpeedService;
-    private final MutableLiveData<String> countryCode = new MutableLiveData<>();
     private final MutableLiveData<Boolean> isLoading = new MutableLiveData<>(false);
     private final MutableLiveData<String> error = new MutableLiveData<>();
     private final MutableLiveData<String> phoneNumber = new MutableLiveData<>();
@@ -20,24 +19,6 @@ public class MainViewModel extends AndroidViewModel {
     public MainViewModel(Application application) {
         super(application);
         verifySpeedService = new VerifySpeedService();
-        
-        // Initialize country code
-        executorService.execute(() -> {
-            try {
-                VerifySpeedService.Result<String> result = verifySpeedService.getCountry().get();
-                if (result.isSuccess()) {
-                    countryCode.postValue(result.getValue());
-                } else {
-                    error.postValue(result.getError().getMessage());
-                }
-            } catch (Exception e) {
-                error.postValue(e.getMessage());
-            }
-        });
-    }
-
-    public LiveData<String> getCountryCode() {
-        return countryCode;
     }
 
     public LiveData<Boolean> getIsLoading() {
