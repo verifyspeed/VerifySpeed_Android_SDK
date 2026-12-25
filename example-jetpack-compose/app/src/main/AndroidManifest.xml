@@ -32,6 +32,13 @@
             android:name=".ui.message.MessageActivity"
             android:exported="false"
             android:theme="@style/Theme.Example" />
+
+        <!-- * TIP: OTP Activity -->
+        <activity
+            android:name=".ui.otp.OtpActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Example"
+            android:windowSoftInputMode="adjustResize" />
     </application>
 
 </manifest>

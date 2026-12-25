@@ -1,71 +1,97 @@
 package co.verifyspeed.example.android.views.ui.main;
 
-import android.app.Application;
-import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
+import androidx.lifecycle.ViewModel;
+
+import java.util.List;
+
+import co.verifyspeed.android.MethodModel;
+import co.verifyspeed.android.VerifySpeed;
+import co.verifyspeed.android.VerifySpeedError;
+import co.verifyspeed.android.VerifySpeedErrorType;
 import co.verifyspeed.example.android.views.data.VerifySpeedService;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import co.verifyspeed.example.android.views.ui.common.Errors;
 
-public class MainViewModel extends AndroidViewModel {
-    private final VerifySpeedService verifySpeedService;
+public class MainViewModel extends ViewModel {
+    private final VerifySpeedService verifySpeedService = new VerifySpeedService();
+    private final MutableLiveData<List<MethodModel>> methods = new MutableLiveData<>();
     private final MutableLiveData<Boolean> isLoading = new MutableLiveData<>(false);
-    private final MutableLiveData<String> error = new MutableLiveData<>();
+    private final MutableLiveData<Boolean> canRetry = new MutableLiveData<>(false);
+    private final MutableLiveData<String> message = new MutableLiveData<>();
     private final MutableLiveData<String> phoneNumber = new MutableLiveData<>();
-    private final MutableLiveData<Boolean> showSuccessDialog = new MutableLiveData<>(false);
-    private final ExecutorService executorService = Executors.newSingleThreadExecutor();
 
-    public MainViewModel(Application application) {
-        super(application);
-        verifySpeedService = new VerifySpeedService();
+    public LiveData<List<MethodModel>> getMethods() {
+        return methods;
     }
 
     public LiveData<Boolean> getIsLoading() {
         return isLoading;
     }
 
-    public LiveData<String> getError() {
-        return error;
+    public LiveData<Boolean> getCanRetry() {
+        return canRetry;
+    }
+
+    public LiveData<String> getMessage() {
+        return message;
     }
 
     public LiveData<String> getPhoneNumber() {
         return phoneNumber;
     }
 
-    public LiveData<Boolean> getShowSuccessDialog() {
-        return showSuccessDialog;
-    }
-
-    public void showSuccessDialog() {
-        showSuccessDialog.setValue(true);
-    }
-
-    public void hideSuccessDialog() {
-        showSuccessDialog.setValue(false);
-    }
-
-    public void getPhoneNumberFromToken(String token) {
+    public void loadMethods() {
+        // onCreate runs again after a rotation: the methods are then already here.
+        if (Boolean.TRUE.equals(isLoading.getValue()) || methods.getValue() != null) return;
         isLoading.setValue(true);
-        executorService.execute(() -> {
-            try {
-                String number = verifySpeedService.getPhoneNumber(token).get();
-                phoneNumber.postValue(number);
-            } catch (Exception e) {
-                error.postValue(e.getMessage());
-            } finally {
-                isLoading.postValue(false);
+        canRetry.setValue(false);
+        message.setValue(null);
+
+        //* TIP: Initialize to get available methods
+        //* Use whenComplete. Do not call get() or join() here: they block the main thread
+        VerifySpeed.initialize().whenComplete((result, error) -> {
+            isLoading.setValue(false);
+            if (error != null) {
+                Errors.log(error);
+                message.setValue(isClientKeyMissing(error)
+                        ? "Please set your client key in MainActivity"
+                        : Errors.userMessage(error));
+                canRetry.setValue(true);
+            } else if (result.isEmpty()) {
+                message.setValue("No verification method is available");
+                canRetry.setValue(true);
+            } else {
+                methods.setValue(result);
             }
         });
     }
 
-    public void setPhoneNumber(String number) {
-        phoneNumber.setValue(number);
+    private static boolean isClientKeyMissing(Throwable error) {
+        return error instanceof VerifySpeedError
+                && ((VerifySpeedError) error).getType() == VerifySpeedErrorType.ClientKeyNotSet;
     }
 
-    @Override
-    protected void onCleared() {
-        super.onCleared();
-        executorService.shutdown();
+    public void checkInterruptedSession() {
+        //* TIP: Check for interrupted session
+        //* The token is null if there is nothing to continue, or if there is no result yet
+        VerifySpeed.checkInterruptedSession(token -> {
+            if (token != null) loadPhoneNumber(token);
+        });
+    }
+
+    private void loadPhoneNumber(String token) {
+        verifySpeedService.getPhoneNumber(token).whenComplete((number, error) -> {
+            if (error != null) {
+                Errors.log(error);
+                message.setValue("Failed to get phone number");
+            } else {
+                phoneNumber.setValue(number);
+            }
+        });
+    }
+
+    public void dismissPhoneNumber() {
+        phoneNumber.setValue(null);
     }
 }

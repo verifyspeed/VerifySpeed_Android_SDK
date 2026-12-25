@@ -24,5 +24,8 @@
             </intent-filter>
         </activity>
         <activity android:name=".ui.message.MessageActivity" />
+        <activity
+            android:name=".ui.otp.OtpActivity"
+            android:windowSoftInputMode="adjustResize" />
     </application>
 </manifest>

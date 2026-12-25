@@ -59,6 +59,6 @@ dependencies {
     debugImplementation(libs.androidx.ui.test.manifest)
 
     //* TIP Add SDK dependency
-    implementation("com.github.verifyspeed:VerifySpeed_Android_SDK:2.0.0-rc.1")
+    implementation("com.verifyspeed:verifyspeed-android:2.0.0-rc.2")
 
 }

@@ -8,12 +8,10 @@ import co.verifyspeed.android.VerifySpeed
 import co.verifyspeed.example.ui.theme.ExampleTheme
 
 //* TIP: Message Activity
-//* This activity is launched from MainActivity when user selects a message-based verification method
-//* When user leaves the app and returns via deep link, onResume is called
-//* We need to notify VerifySpeed on resume to handle the deep link verification flow
-//* Best practice: Create a separate activity for handling deep links that destroys itself
-//* after successful verification to prevent unnecessary notifyOnResumed calls
-//* when there is no active verification in progress
+//* This activity is launched from MainActivity when user selects a message-based verification
+// method
+//* The user sends the message in WhatsApp or Telegram and comes back to the app
+//* The SDK notices that by itself: you do not need to override onResume
 
 class MessageActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -29,22 +27,11 @@ class MessageActivity : ComponentActivity() {
         setContent {
             ExampleTheme {
                 MessagePage(
-                        method = method,
-                        onVerificationSuccess = {
-                            // Finish the activity when user dismisses the dialog
-                            finish()
-                        },
-                        onBackPressed = {
-                            // Finish the activity when user click back button
-                            finish()
-                        }
+                    method = method,
+                    onVerificationSuccess = { finish() },
+                    onBackPressed = { finish() },
                 )
             }
         }
-    }
-
-    override fun onResume() {
-        super.onResume()
-        VerifySpeed.notifyOnResumed()
     }
 }

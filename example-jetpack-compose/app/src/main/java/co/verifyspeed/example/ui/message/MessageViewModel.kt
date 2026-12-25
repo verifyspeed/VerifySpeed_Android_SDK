@@ -1,6 +1,5 @@
 package co.verifyspeed.example.ui.message
 
-import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -10,72 +9,80 @@ import co.verifyspeed.android.VerifySpeed
 import co.verifyspeed.android.VerifySpeedError
 import co.verifyspeed.android.VerifySpeedListener
 import co.verifyspeed.example.data.VerifySpeedService
+import co.verifyspeed.example.ui.common.logError
+import co.verifyspeed.example.ui.common.userMessage
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
-class MessageViewModel(private val verifySpeedService: VerifySpeedService = VerifySpeedService()) :
-        ViewModel() {
+//* TIP: Keep the result in a ViewModel: the screen can be created again while the user is away
+class MessageViewModel : ViewModel() {
+    private val verifySpeedService = VerifySpeedService()
+
     var isLoading by mutableStateOf(false)
         private set
-    var error by mutableStateOf<String?>(null)
+
+    var message by mutableStateOf<String?>(null)
         private set
+
     var phoneNumber by mutableStateOf<String?>(null)
-        private set
-    var showSuccessDialog by mutableStateOf(false)
         private set
 
     fun verifyWithMessage(method: String) {
         viewModelScope.launch {
+            isLoading = true
+            message = null
             try {
-                isLoading = true
-                error = null
-
                 // Get verification key and deep link
                 val response = verifySpeedService.getVerificationKey(method)
 
                 //* TIP: Verify phone number with Deep Link
                 VerifySpeed.verifyPhoneNumberWithDeepLink(
-                    response.deepLink!!,
+                    response.deepLink,
                     response.verificationKey,
                     true,
-                    object : VerifySpeedListener {
-                        override fun onFail(error: VerifySpeedError) {
-                            handleError(error.message)
-                        }
-
-                        override fun onSuccess(token: String) {
-                            showPhoneNumberDialog(token)
-                        }
-                    }
+                    listener,
                 )
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                handleError(e.message ?: "Verification failed")
+                showError(e)
             } finally {
                 isLoading = false
             }
         }
     }
 
-    private fun showPhoneNumberDialog(token: String) {
+    private val listener =
+        object : VerifySpeedListener {
+            override fun onSuccess(token: String) = getPhoneNumber(token)
+
+            override fun onFail(error: VerifySpeedError) = showError(error)
+
+            //* TIP: Optional. This is not the end: onSuccess or onFail can still follow
+            override fun onPending() {
+                message = "Waiting for your message..."
+            }
+        }
+
+    private fun getPhoneNumber(token: String) {
         viewModelScope.launch {
+            isLoading = true
+            message = null
             try {
-                isLoading = true
-                showSuccessDialog = true
-
                 phoneNumber = verifySpeedService.getPhoneNumber(token)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                handleError("Failed to get phone number")
+                logError(e)
+                message = "Failed to get phone number"
             } finally {
                 isLoading = false
             }
         }
     }
 
-    private fun handleError(message: String?) {
-        error = message
-        Log.e(TAG, message ?: "Null")
-    }
-
-    companion object {
-        private const val TAG = "MessageViewModel"
+    private fun showError(error: Throwable) {
+        logError(error)
+        message = error.userMessage()
     }
 }

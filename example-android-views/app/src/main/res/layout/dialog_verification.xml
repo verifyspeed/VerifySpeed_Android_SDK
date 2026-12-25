@@ -15,30 +15,14 @@
         android:layout_marginBottom="24dp"
         android:textColor="?attr/colorOnSurface" />
 
-    <FrameLayout
+    <TextView
+        android:id="@+id/phoneNumberText"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:minHeight="80dp">
-
-        <ProgressBar
-            android:id="@+id/progressBar"
-            android:layout_width="32dp"
-            android:layout_height="32dp"
-            android:layout_gravity="center"
-            android:indeterminateTint="?attr/colorPrimary" />
-
-        <TextView
-            android:id="@+id/phoneNumberText"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:gravity="center"
-            android:textSize="16sp"
-            android:textColor="?attr/colorOnSurface"
-            android:visibility="gone"
-            android:lineSpacingExtra="4dp" />
-
-    </FrameLayout>
+        android:gravity="center"
+        android:textSize="16sp"
+        android:textColor="?attr/colorOnSurface"
+        android:lineSpacingExtra="4dp" />
 
     <Button
         android:id="@+id/okButton"

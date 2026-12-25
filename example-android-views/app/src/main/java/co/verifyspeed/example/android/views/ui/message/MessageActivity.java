@@ -4,30 +4,25 @@ import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
 import android.widget.ProgressBar;
-import androidx.activity.OnBackPressedDispatcher;
+import android.widget.TextView;
+
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
 import androidx.lifecycle.ViewModelProvider;
 
 import com.google.android.material.color.DynamicColors;
-import com.google.android.material.snackbar.Snackbar;
-import co.verifyspeed.example.android.views.R;
+
 import co.verifyspeed.android.VerifySpeed;
+import co.verifyspeed.example.android.views.R;
 import co.verifyspeed.example.android.views.ui.common.VerificationDialog;
 
 //* TIP: Message Activity
 //* This activity is launched from MainActivity when user selects a message-based verification method
-//* When user leaves the app and returns via deep link, onResume is called
-//* We need to notify VerifySpeed on resume to handle the deep link verification flow
-//* Best practice: Create a separate activity for handling deep links that destroys itself
-//* after successful verification to prevent unnecessary notifyOnResumed calls
-//* when there is no active verification in progress
+//* The user sends the message in WhatsApp or Telegram and comes back to the app
+//* The SDK notices that by itself: you do not need to override onResume
 
 public class MessageActivity extends AppCompatActivity {
     private MessageViewModel viewModel;
-    private Button verifyButton;
-    private ProgressBar progressBar;
-    private String method;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -41,77 +36,41 @@ public class MessageActivity extends AppCompatActivity {
         VerifySpeed.setActivity(this);
 
         // Get method from intent
-        method = getIntent().getStringExtra("method");
+        String method = getIntent().getStringExtra("method");
         if (method == null) {
             finish();
             return;
         }
 
-        // Initialize ViewModel
         viewModel = new ViewModelProvider(this).get(MessageViewModel.class);
 
-        // Set up toolbar
         Toolbar toolbar = findViewById(R.id.toolbar);
-        setSupportActionBar(toolbar);
-        toolbar.setNavigationOnClickListener(v -> new OnBackPressedDispatcher());
+        toolbar.setNavigationOnClickListener(v -> finish());
 
-        // Initialize views
-        verifyButton = findViewById(R.id.verifyButton);
-        progressBar = findViewById(R.id.progressBar);
+        findViewById(R.id.verifyButton)
+                .setOnClickListener(v -> viewModel.verifyWithMessage(method));
 
-        // Set up click listeners
-        verifyButton.setOnClickListener(v -> verifyWithMessage());
-
-        // Observe ViewModel states
         observeViewModelStates();
     }
 
-    private void verifyWithMessage() {
-        viewModel.verifyWithMessage(method);
-    }
-
     private void observeViewModelStates() {
+        Button verifyButton = findViewById(R.id.verifyButton);
+        ProgressBar progressBar = findViewById(R.id.progressBar);
+        TextView messageText = findViewById(R.id.messageText);
+
         viewModel.getIsLoading().observe(this, isLoading -> {
             progressBar.setVisibility(isLoading ? View.VISIBLE : View.GONE);
             verifyButton.setEnabled(!isLoading);
         });
 
-        viewModel.getError().observe(this, error -> {
-            if (error != null) {
-                Snackbar.make(findViewById(android.R.id.content), error, Snackbar.LENGTH_LONG).show();
-            }
-        });
+        viewModel.getMessage().observe(this, messageText::setText);
 
-        // Show dialog when verification is successful and phone number is available
-        viewModel.getShowSuccessDialog().observe(this, showDialog -> {
-            if (showDialog && viewModel.getPhoneNumber().getValue() != null) {
-                showVerificationDialog();
-            }
-        });
-
-        // Show dialog when phone number becomes available
-        viewModel.getPhoneNumber().observe(this, phoneNumber -> {
-            if (phoneNumber != null && Boolean.TRUE.equals(viewModel.getShowSuccessDialog().getValue())) {
-                showVerificationDialog();
-            }
-        });
-    }
-
-    private void showVerificationDialog() {
-        VerificationDialog dialog = new VerificationDialog(
-                this,
-                "Verification Successful",
-                Boolean.TRUE.equals(viewModel.getIsLoading().getValue()),
-                viewModel.getPhoneNumber().getValue(),
-                this::finish
-        );
-        dialog.show();
-    }
-
-    @Override
-    protected void onResume() {
-        super.onResume();
-         //* TIP Notify when activity is resumed for Deep Link Process
-        VerifySpeed.notifyOnResumed();
+        viewModel.getPhoneNumber().observe(this, phoneNumber ->
+                VerificationDialog.show(
+                        this,
+                        "Verification Successful",
+                        phoneNumber,
+                        this::finish
+                ));
     }
 }
